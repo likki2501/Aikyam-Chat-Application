@@ -7,7 +7,7 @@
 	@Data
 	@AllArgsConstructor
 	@NoArgsConstructor
-	public class MessageResponse {
+	public class DirectMessageResponse {
 		private Long messageId;
 		private Long senderId;
 		private Long receiverId;

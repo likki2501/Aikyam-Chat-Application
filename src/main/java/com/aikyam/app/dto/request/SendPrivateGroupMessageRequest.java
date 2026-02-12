@@ -7,8 +7,8 @@ import lombok.NoArgsConstructor;
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
-public class SendMessageRequest {
+public class SendPrivateGroupMessageRequest {
 	private Long senderId;
-	private Long receiverId;
+	private String roomId;
 	private String message;
 }

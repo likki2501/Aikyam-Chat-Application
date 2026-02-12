@@ -30,4 +30,8 @@ public class AuthController {
 		System.out.println(request.getPassword());
 		return authService.login(request);
 	}
+	@PostMapping("/get/token")
+	public AuthResponse getToken(@RequestBody LoginRequest request) {
+		return authService.getToken(request);
+	}
 }

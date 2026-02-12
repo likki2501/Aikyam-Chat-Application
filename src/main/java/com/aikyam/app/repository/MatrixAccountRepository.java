@@ -8,4 +8,8 @@ import com.aikyam.app.entities.MatrixAccount;
 @Repository
 public interface MatrixAccountRepository extends JpaRepository<MatrixAccount,Long> {
 
+	MatrixAccount findByAccessToken(String token);
+
+	MatrixAccount findByMatrixUserId(String matrixUserId);
+
 }

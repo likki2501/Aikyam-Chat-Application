@@ -13,6 +13,7 @@ import com.aikyam.app.matrix.request.payloads.MatrixSendMessagePayload;
 import com.aikyam.app.matrix.response.payloads.MatrixLoginResponse;
 import com.aikyam.app.matrix.response.payloads.MatrixRegisterResponse;
 import com.aikyam.app.matrix.response.payloads.MatrixRoomCreationResponse;
+import com.aikyam.app.matrix.response.payloads.MatrixSendMessageResponse;
 
 @Component
 public class MatrixClient {
@@ -43,6 +44,8 @@ public class MatrixClient {
 				.block();
 	}
 	public String createRoom(MatrixCreateRoomPayload createRoomPayload,String accessToken) {
+		System.out.println(createRoomPayload.toString());
+		System.out.println("Reached to Matrix Client createPrivateRoom");
 		MatrixRoomCreationResponse response = webClient.post()
 				.uri(MatrixEndpoints.CREATE_ROOM)
 				.headers(headers -> headers.setBearerAuth(accessToken))
@@ -57,7 +60,7 @@ public class MatrixClient {
 	}
 	
 	@SuppressWarnings("unchecked")
-	public String sendMessage(String accessToken,
+	public MatrixSendMessageResponse sendMessage(String accessToken,
 							String roomId,
 							MatrixSendMessagePayload payload) {
 		String txnId = UUID.randomUUID().toString();
@@ -72,7 +75,9 @@ public class MatrixClient {
 		 if(response == null || !response.containsKey("event_id")) {
 			 throw new RuntimeException("\"Failed to send message: invalid Matrix response\"");
 		 }
-		 return response.get("event_id").toString();
+		 MatrixSendMessageResponse matrixResponse =new MatrixSendMessageResponse();
+		 matrixResponse.setEventId(response.get("event_id").toString());
+		 return matrixResponse;
 	}
 
 	public String leaveRoom(String userAccessToken, String roomId) {
@@ -97,4 +102,17 @@ public class MatrixClient {
 									.block();
 		return response.get("room_id").toString();
 	}
+	
+	@SuppressWarnings("unchecked")
+    public Map<String, Object> syncMessages(String accessToken,String url) {
+		Map<String,Object> response = webClient.get()
+									.uri(url)
+									.headers(headers -> headers.setBearerAuth(accessToken))
+									.retrieve()
+									.bodyToMono(Map.class)
+									.block();
+		return response;
+	}
+
+       
 }

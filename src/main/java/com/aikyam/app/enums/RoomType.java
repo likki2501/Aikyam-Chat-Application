@@ -1,6 +1,7 @@
 package com.aikyam.app.enums;
 
 public enum RoomType {
-	DM,
-	GROUP
+	DIRECT,
+	PRIVATE_GROUP,
+	PUBLIC_GROUP
 }

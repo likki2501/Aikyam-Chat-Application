@@ -13,14 +13,17 @@ import com.aikyam.app.matrix.request.payloads.MatrixRegisterPayload;
 import com.aikyam.app.matrix.response.payloads.MatrixLoginResponse;
 import com.aikyam.app.matrix.response.payloads.MatrixRegisterResponse;
 import com.aikyam.app.repository.AppUserRepository;
+import com.aikyam.app.repository.MatrixAccountRepository;
 
 @Service
 public class AuthService {
 	private final AppUserRepository userRepo;
+	private final MatrixAccountRepository matrixRepo;
 	private final MatrixClient matrixClient;
 	
-	public AuthService(AppUserRepository userRepo,MatrixClient matrixClient) {
+	public AuthService(AppUserRepository userRepo,MatrixClient matrixClient,MatrixAccountRepository matrixRepo) {
 		this.userRepo = userRepo;
+		this.matrixRepo =matrixRepo;
 		this.matrixClient = matrixClient;
 	}
 	public AuthResponse register(RegisterRequest request) {
@@ -62,4 +65,17 @@ public class AuthService {
 								matrixResponse.getUser_id(),
 								matrixResponse.getAccess_token());
 	}
+	public AuthResponse getToken(LoginRequest request) {
+		AppUser user = userRepo.findByEmail(request.getEmail()).orElseThrow(() ->  new RuntimeException("User does not exists"));
+		return new AuthResponse(user.getId(),
+								user.getEmail(),
+								user.getMatrixAccount().getMatrixUserId(),
+								user.getMatrixAccount().getAccessToken());
+	}
+	public AppUser getUserFromToken(String token) {
+		MatrixAccount account = matrixRepo.findByAccessToken(token);
+		AppUser user = account.getUser();
+		return user;
+	}
+	
 }

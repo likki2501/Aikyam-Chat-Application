@@ -37,4 +37,8 @@ public class ChatMessage extends BaseEntity {
 	@Column(name = "message_type")
 	@Enumerated(EnumType.STRING)
 	private MessageType messageType;
+	
+	public String getCreatedAt() {
+		return super.createdAt.toString();
+	}
 }

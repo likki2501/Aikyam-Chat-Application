@@ -1,5 +1,6 @@
 package com.aikyam.app.repository;
 
+import java.util.List;
 import java.util.Optional;
 
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -25,4 +26,17 @@ public interface ChatRoomRepository extends JpaRepository<ChatRoom, Long> {
 	            @Param("userA") AppUser userA,
 	            @Param("userB") AppUser userB
 	    );
+
+	Optional<ChatRoom> findByGroupHash(String groupHash);
+
+	Optional<ChatRoom> findByMatrixRoomId(String roomId);
+	
+	@Query("""
+		    SELECT r FROM ChatRoom r
+		    JOIN r.participants p
+		    WHERE p.user.id = :userId
+		    AND r.roomType = com.aikyam.app.enums.RoomType.PRIVATE_GROUP
+		""")
+		List<ChatRoom> findAllPrivateGroupByUserId(Long userId);
+
 }

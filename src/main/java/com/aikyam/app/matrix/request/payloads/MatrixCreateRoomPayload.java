@@ -41,4 +41,23 @@ public class MatrixCreateRoomPayload {
 		request.invite = userMatrixIds;
 		return request;
 	}
+	@Override
+	public String toString() {
+	    StringBuilder sb = new StringBuilder();
+	    sb.append("{\n");
+	    if (name != null) sb.append("  \"name\": \"").append(name).append("\",\n");
+	    if (topic != null) sb.append("  \"topic\": \"").append(topic).append("\",\n");
+	    sb.append("  \"is_direct\": ").append(isDirect).append(",\n");
+	    if (preset != null) sb.append("  \"preset\": \"").append(preset).append("\",\n");
+	    if (invite != null && !invite.isEmpty()) {
+	        sb.append("  \"invite\": [");
+	        sb.append(String.join(", ", invite.stream().map(s -> "\"" + s + "\"").toList()));
+	        sb.append("]\n");
+	    } else {
+	        sb.append("  \"invite\": []\n");
+	    }
+	    sb.append("}");
+	    return sb.toString();
+	}
+
 }
