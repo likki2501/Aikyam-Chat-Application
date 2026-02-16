@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.aikyam.app.dto.request.CreatePrivateGroupRequest;
+import com.aikyam.app.dto.response.DirectRoomDetailsResponse;
 import com.aikyam.app.dto.response.PrivateGroupDetailsResponse;
 import com.aikyam.app.service.RoomService;
 
@@ -67,6 +68,11 @@ public class RoomController {
 	public List<PrivateGroupDetailsResponse> getPrivateGroups(
 	        @RequestHeader("Authorization") String authHeader) {
 	    return roomService.getPrivateGroups(authHeader);
+	}
+	
+	@GetMapping("/get/direct-rooms")
+	public List<DirectRoomDetailsResponse> getAllDirectRooms(@RequestHeader String authHeader){
+		return roomService.getAllDirectRooms(authHeader);
 	}
 
 	

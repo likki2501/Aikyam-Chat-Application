@@ -12,6 +12,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 
 import com.aikyam.app.dto.request.CreatePrivateGroupRequest;
+import com.aikyam.app.dto.response.DirectRoomDetailsResponse;
 import com.aikyam.app.dto.response.PrivateGroupDetailsResponse;
 import com.aikyam.app.entities.AppUser;
 import com.aikyam.app.entities.ChatRoom;
@@ -25,6 +26,8 @@ import com.aikyam.app.matrix.request.payloads.MatrixCreateRoomPayload;
 import com.aikyam.app.repository.AppUserRepository;
 import com.aikyam.app.repository.ChatRoomRepository;
 import com.aikyam.app.repository.DirectRoomMappingRepository;
+
+import jakarta.transaction.Transactional;
 
 @Service
 public class RoomService {
@@ -44,33 +47,55 @@ public class RoomService {
 		this.authService = authService;
 		this.matrixClient = matrixClient;
 	}
-	
+	@Transactional
 	public ChatRoom getOrCreateDirectRoom(AppUser sender,AppUser receiver) {
 		AppUser user1 = sender.getId() < receiver.getId() ? sender : receiver;
 		AppUser user2 = sender.getId() < receiver.getId() ? receiver : sender;
 		Optional<DirectRoomMapping> mappingOpt =
-	            mappingRepo.findByUser1AndUser2(user1, user2);
+		            mappingRepo.findByUser1AndUser2(user1, user2);
 		if (mappingOpt.isPresent()) {
-			return mappingOpt.get().getRoom();
-	    }
-		return chatRoomRepo.findDirectRoom(sender, receiver)
-				.orElseGet(() -> {
-					String receiverMatrixId = receiver.getMatrixAccount().getMatrixUserId();
-					String senderAccessToken = sender.getMatrixAccount().getAccessToken();
-					MatrixCreateRoomPayload payload = MatrixCreateRoomPayload.directChat(receiverMatrixId);
-					String roomId = matrixClient.createRoom(payload, senderAccessToken);
-					ChatRoom newRoom = new ChatRoom();
-					newRoom.setMatrixRoomId(roomId);
-					newRoom.setRoomType(RoomType.DIRECT);
-					newRoom = chatRoomRepo.save(newRoom);
-					DirectRoomMapping mapping = new DirectRoomMapping();
-					mapping.setUser1(user1);
-					mapping.setUser2(user2);
-					mapping.setRoom(newRoom);
-					mappingRepo.save(mapping);
-					return newRoom;
-				});
-	}
+				return mappingOpt.get().getRoom();
+		}
+		List<Long> memberIds = new ArrayList<>(List.of(user1.getId(),user2.getId()));
+		Collections.sort(memberIds);
+		String groupHash = memberIds.stream()
+							.map(String::valueOf)
+							.collect(Collectors.joining("_"));
+		
+		String receiverMatrixId = receiver.getMatrixAccount().getMatrixUserId();
+		String senderAccessToken = sender.getMatrixAccount().getAccessToken();
+		MatrixCreateRoomPayload payload = MatrixCreateRoomPayload.directChat(receiverMatrixId);
+		String roomId = matrixClient.createRoom(payload, senderAccessToken);
+		List<AppUser> members = userRepo.findAllById(memberIds);
+		ChatRoom newRoom = new ChatRoom();
+		newRoom.setMatrixRoomId(roomId);
+		newRoom.setMaxMembers(2);
+		newRoom.setCreatedBy(sender);
+		newRoom.setName(receiver.getName());
+		newRoom.setGroupHash(groupHash);
+		newRoom.setRoomType(RoomType.DIRECT);
+		List<RoomParticipant> participants = new ArrayList<>();
+		
+		for(AppUser user : members) {
+			RoomParticipant participant = new RoomParticipant();
+			participant.setUser(user);
+			participant.setRoom(newRoom);
+			if(user.getId().equals(sender.getId())) {
+				participant.setRole(MemberRole.ADMIN);
+			}else {
+				participant.setRole(MemberRole.MEMBER);
+			}
+			participants.add(participant);
+		}
+		newRoom.setParticipants(participants);
+		newRoom = chatRoomRepo.save(newRoom);
+		DirectRoomMapping mapping = new DirectRoomMapping();
+		mapping.setUser1(user1);
+		mapping.setUser2(user2);
+		mapping.setRoom(newRoom);
+		mappingRepo.save(mapping);
+		return newRoom;
+	}		
 
 	public String joinRoom(String userAccessToken, String roomId) {
 		return matrixClient.joinRoom(userAccessToken,roomId);
@@ -168,4 +193,17 @@ public class RoomService {
 
     }).toList();
 }
+
+	public List<DirectRoomDetailsResponse> getAllDirectRooms(String authHeader) {
+		String accessToken = authHeader.replaceAll("Bearer ", "");
+		AppUser user = authService.getUserFromToken(accessToken);
+		List<ChatRoom> rooms = chatRoomRepo
+	            .findAllDirectRoomsByUserId(user.getId());
+		System.out.println("Rooms count: " + rooms.size());
+		for(ChatRoom room : rooms) {
+			System.out.println(room);
+		}
+		System.out.println("Request reached to getAllDirectRooms");
+		return null;
+	}
 }
