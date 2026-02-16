@@ -13,5 +13,10 @@
     "name": "matrix.admin.token",
     "type": "java.lang.String",
     "description": "A description for 'matrix.admin.token'"
+  },
+  {
+    "name": "dotenv.enabled",
+    "type": "java.lang.String",
+    "description": "A description for 'dotenv.enabled'"
   }
 ]}

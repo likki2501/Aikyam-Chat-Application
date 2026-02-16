@@ -38,5 +38,12 @@ public interface ChatRoomRepository extends JpaRepository<ChatRoom, Long> {
 		    AND r.roomType = com.aikyam.app.enums.RoomType.PRIVATE_GROUP
 		""")
 		List<ChatRoom> findAllPrivateGroupByUserId(Long userId);
+	@Query("""
+		    SELECT r FROM ChatRoom r
+		    JOIN r.participants p
+		    WHERE p.user.id = :userId
+		    AND r.roomType = com.aikyam.app.enums.RoomType.DIRECT
+		""")
+	List<ChatRoom> findAllDirectRoomsByUserId(Long userId);
 
 }
